@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>A Letter Never Sent</title>
+  <meta name="description" content="An antique, unsent letter. Open the envelope and read what was never said.">
+  <meta name="theme-color" content="#4a2f18">
+  <link rel="icon" type="image/svg+xml" href="seal.svg">
+
+  <!-- Victorian typefaces: IM Fell (printed serif) + Pinyon Script (copperplate hand).
+       If the fonts cannot load, the CSS falls back to Georgia / system cursive. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Pinyon+Script&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Without JavaScript there is no animation, so simply show the finished letter. -->
+  <noscript>
+    <style>
+      #opening { display: none !important; }
+      #letterScene[hidden] { display: flex !important; }
+      #letterScene { opacity: 1 !important; }
+      #letter { clip-path: none !important; }
+      .reveal, .wax-seal { opacity: 1 !important; }
+    </style>
+  </noscript>
+</head>
+
+<body data-stage="closed">
+
+  <!-- =====================================================================
+       SVG DEFINITIONS (never displayed directly; re-used with <use>)
+       ===================================================================== -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- Uneven, slightly torn edge for the parchment -->
+      <filter id="rough-edge" x="-3%" y="-2%" width="106%" height="104%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="4" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="10" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+
+      <!-- Irregular, melted edge for the wax seal -->
+      <filter id="wax-rough" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="2" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="6"/>
+      </filter>
+
+      <radialGradient id="wax-grad" cx="38%" cy="32%" r="80%">
+        <stop offset="0" stop-color="#b3344a"/>
+        <stop offset=".5" stop-color="#7d1f30"/>
+        <stop offset="1" stop-color="#430c18"/>
+      </radialGradient>
+
+      <!-- THE WAX SEAL: melted burgundy disc, pressed ring, debossed rose -->
+      <symbol id="seal-art" viewBox="0 0 120 120">
+        <g filter="url(#wax-rough)">
+          <circle cx="60" cy="60" r="49" fill="url(#wax-grad)"/>
+          <!-- small bulges where the wax pooled -->
+          <circle cx="14" cy="62" r="9" fill="#6b1828"/>
+          <circle cx="95" cy="22" r="9" fill="#6b1828"/>
+          <circle cx="105" cy="77" r="8" fill="#6b1828"/>
+          <circle cx="44" cy="108" r="8" fill="#6b1828"/>
+          <circle cx="82" cy="108" r="6" fill="#6b1828"/>
+        </g>
+        <circle cx="60" cy="60" r="38" fill="none" stroke="#2f0710" stroke-opacity=".5" stroke-width="2.5"/>
+        <circle cx="59" cy="59" r="38" fill="none" stroke="#d27a86" stroke-opacity=".3" stroke-width="1"/>
+        <!-- debossed rose: a light copy underneath, a dark copy on top -->
+        <g transform="translate(60 60)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">
+          <g transform="translate(1 1)" stroke="#e08a96" stroke-opacity=".35">
+            <path id="seal-rose" d="M0 0 c2 -2 5 -1 5 2 c0 4 -5 6 -8 3 c-4 -4 -2 -10 3 -12 c7 -3 14 2 13 9 c-1 8 -9 12 -16 10 c-9 -3 -12 -13 -8 -20 M-20 -4 C-22 -16 -8 -24 2 -22 C14 -20 22 -8 20 4 C18 16 6 22 -4 21 M-4 24 C-14 26 -20 22 -22 16 C-14 14 -8 18 -4 24 Z M4 24 C14 26 20 22 22 16 C14 14 8 18 4 24 Z"/>
+          </g>
+          <g stroke="#2c0610" stroke-opacity=".85">
+            <use href="#seal-rose"/>
+          </g>
+        </g>
+        <!-- soft highlight on the wax -->
+        <ellipse cx="42" cy="34" rx="22" ry="10" fill="#fff" opacity=".13" transform="rotate(-32 42 34)"/>
+      </symbol>
+
+      <!-- Ornamental corner for the letter's border -->
+      <symbol id="corner-art" viewBox="0 0 60 60">
+        <g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 57 V12 Q3 3 12 3 H57"/>
+          <path d="M12 48 V20 Q12 12 20 12 H48"/>
+          <path d="M20 20 C30 20 33 30 26 33 C21 35 18 29 22 27"/>
+          <path d="M33 12 C35 18 39 20 45 20 M12 33 C18 35 20 39 20 45"/>
+        </g>
+        <circle cx="24" cy="24" r="1.7" fill="currentColor"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- =====================================================================
+       ATMOSPHERE LAYERS (candle, glow, dust, vignette)
+       ===================================================================== -->
+  <div class="candle" aria-hidden="true">
+    <div class="flame-wrap"><div class="flame"></div></div>
+    <div class="wick"></div>
+    <div class="stick"></div>
+    <div class="dish"></div>
+    <div class="base"></div>
+    <div class="handle"></div>
+  </div>
+  <div class="glow" aria-hidden="true"></div>
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- =====================================================================
+       CONTROLS
+       ===================================================================== -->
+  <button id="musicBtn" class="music-toggle" type="button" aria-pressed="false" aria-label="Play soft piano music">
+    <span class="music-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M17 3v11.6a3.6 3.6 0 1 1-1.8-3.1V6.2l-6.4 1.5v8.9a3.6 3.6 0 1 1-1.8-3.1V5.6z"/></svg>
+    </span>
+    <span class="music-label" id="musicLabel">Play piano</span>
+  </button>
+
+  <button id="skipBtn" class="skip-btn" type="button">Read at once</button>
+
+  <!-- =====================================================================
+       SECTION 1 — OPENING SCREEN: the antique envelope
+       ===================================================================== -->
+  <section id="opening" class="opening" aria-labelledby="pageTitle">
+    <h1 id="pageTitle" class="sr-only">A Letter Never Sent</h1>
+
+    <p class="tagline">A letter that was never sent...</p>
+
+    <div class="envelope-stage">
+      <div class="envelope" id="envelope">
+        <div class="env-back"></div>
+
+        <!-- The letter waiting inside; it slides out when the envelope opens -->
+        <div class="env-letter" aria-hidden="true">
+          <span class="peek-text">Dear You,</span>
+        </div>
+
+        <div class="env-front-edge"></div>
+        <div class="env-front">
+          <!-- A faded postmark: this envelope was never posted -->
+          <svg class="postmark" viewBox="0 0 100 100" aria-hidden="true">
+            <defs><path id="pm-arc" d="M50,50 m-34,0 a34,34 0 1,1 68,0 a34,34 0 1,1 -68,0"/></defs>
+            <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="50" cy="50" r="22" fill="none" stroke="currentColor" stroke-width="1"/>
+            <text font-family="'IM Fell English SC', Georgia, serif" font-size="9.5" letter-spacing="2" fill="currentColor">
+              <textPath href="#pm-arc">NEVER POSTED · UNSENT ·</textPath>
+            </text>
+            <path d="M50 40 L56 50 L50 60 L44 50 Z" fill="currentColor"/>
+          </svg>
+        </div>
+
+        <!-- The flap has an outer face (paper) and an inner face (patterned lining) -->
+        <div class="flap">
+          <div class="flap-face flap-out"></div>
+          <div class="flap-face flap-in"></div>
+        </div>
+
+        <!-- Wax seal: breaks into two halves when the envelope is opened -->
+        <div class="seal" id="seal" aria-hidden="true">
+          <span class="seal-half seal-left"><svg viewBox="0 0 120 120"><use href="#seal-art"/></svg></span>
+          <span class="seal-half seal-right"><svg viewBox="0 0 120 120"><use href="#seal-art"/></svg></span>
+        </div>
+      </div>
+    </div>
+
+    <button id="openBtn" class="btn btn-open" type="button">Open the Letter</button>
+  </section>
+
+  <!-- =====================================================================
+       SECTIONS 2 & 3 — THE LETTER (unfolds, then writes itself)
+       ===================================================================== -->
+  <main id="letterScene" class="letter-scene" hidden>
+    <div class="letter-wrap" id="letterWrap">
+
+      <article class="letter" id="letter" aria-label="A letter that was never sent">
+        <!-- Aged paper, drawn behind the text -->
+        <div class="letter-paper" aria-hidden="true"></div>
+
+        <!-- Marks of age: ink stains and a tea ring -->
+        <div class="stain stain-a" aria-hidden="true"></div>
+        <div class="stain stain-b" aria-hidden="true"></div>
+        <div class="tea-ring" aria-hidden="true"></div>
+
+        <!-- Double border with ornamental corners -->
+        <div class="letter-frame" aria-hidden="true">
+          <svg class="corner c-tl"><use href="#corner-art"/></svg>
+          <svg class="corner c-tr"><use href="#corner-art"/></svg>
+          <svg class="corner c-bl"><use href="#corner-art"/></svg>
+          <svg class="corner c-br"><use href="#corner-art"/></svg>
+        </div>
+
+        <!-- A dried rose, pressed against the paper -->
+        <img class="rose" src="rose.svg" alt="" width="200" height="270">
+
+        <div class="letter-body">
+          <p class="line dateline">Set down by candlelight, long after the house had gone quiet.</p>
+
+          <h2 class="line salutation">Dear You,</h2>
+
+          <p class="line">I have begun this letter many times, and each time the candle has burned a little lower than my courage. So tonight I will let the ink go where it wishes, knowing that no one will read it but the quiet.</p>
+
+          <p class="line">There are things I never said. They did not stay unspoken for want of words; I had too many of them, and each seemed either too small to carry what I meant, or too large to set down gently. So they waited, as unspoken things do, folded neatly behind ordinary sentences: how are you, take care, until next time.</p>
+
+          <p class="line">It is strange, what becomes a memory. Not the grand hours, but the small ones: the way the afternoon light rested on a table between us, a laugh that arrived before its joke was finished, a pause in the conversation that felt less like emptiness than like room. I did not know I was gathering them. I know only that I have kept every one.</p>
+
+          <p class="line">There is a quiet beauty in knowing someone. Not entirely, for no one is entirely known, but in the way one learns the weather of a person: the silences that mean contentment, the turn of a thought before it reaches the lips, the small kindnesses done without any wish to be noticed. To have been allowed even a corner of that country was a gift I never thought to ask more of.</p>
+
+          <p class="line">Some feelings do not ask to be spoken. They live in the heart the way a pressed flower lives between the pages of a book: no longer growing, yet never quite fading, keeping its shape and its faint perfume, asking nothing but a place to rest.</p>
+
+          <p class="line">I have learned, slowly and without bitterness, that not every feeling needs an answer. A thing may be true and complete in itself, like a note held in an empty room, and be no less real for the absence of an ear. I find there is a peace in that. It is enough that it was felt.</p>
+
+          <p class="line">So I wish you well, in the plainest and deepest sense of the words. I wish you gentle mornings, good company, and the kind of peace that need not be explained. And if, on some ordinary evening, a thought of kindness should cross your mind and you cannot say from where, then let it be this one.</p>
+
+          <div class="reveal divider-wrap" aria-hidden="true">
+            <img class="divider" src="flourish.svg" alt="" width="300" height="40">
+          </div>
+
+          <p class="line closing">Some letters are not meant to be sent. Some are simply meant to exist.</p>
+
+          <p class="line signature">Yours, in silence.</p>
+
+          <!-- The small wax seal that is pressed at the end -->
+          <div class="wax-seal" id="waxSeal" aria-hidden="true">
+            <svg viewBox="0 0 120 120"><use href="#seal-art"/></svg>
+          </div>
+        </div>
+      </article>
+
+      <div class="letter-actions" id="actions">
+        <button id="againBtn" class="btn btn--quiet" type="button">Read again</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
